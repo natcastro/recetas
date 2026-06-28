@@ -552,23 +552,26 @@
     </table>
   </div>
   <div class="card" style="background:#fef9c3;border-color:#eab308;">
-    <div class="section-title" style="color:#92400e;">🛒 Lo que aún falta comprar</div>
-    <div class="ingredient-list">
-      <span class="ing-badge buy">🥔 Papa</span>
-      <span class="ing-badge buy">🍋 Limones / limas</span>
-      <span class="ing-badge buy">🫘 Frijoles secos (opcional)</span>
-      <span class="ing-badge buy">🥗 Spring mix (semana 3)</span>
-      <span class="ing-badge buy">🥒 Pepino fresco (semana 3)</span>
-      <span class="ing-badge buy">🍅 Tomate fresco (semana 3)</span>
-      <span class="ing-badge buy">🥑 Aceite de aguacate (si está bajo)</span>
+    <div class="section-title" style="color:#92400e;">🛒 Lo que falta comprar</div>
+    <p style="font-size:0.8rem;color:#92400e;margin-bottom:12px;">Marca lo que ya tienes o compraste — se agrega automáticamente a tus ingredientes.</p>
+    <div id="shoppingList"></div>
+    <div style="margin-top:14px;border-top:1px solid #fcd34d;padding-top:12px;">
+      <div class="section-title" style="color:#92400e;margin-bottom:8px;">➕ Agregar ingrediente extra</div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="extraIngInput" placeholder="ej. ranch, crema, jalapeños..."
+          style="flex:1;padding:8px 12px;border:1.5px solid #fcd34d;border-radius:8px;font-size:0.85rem;background:#fffbeb;outline:none;"
+          onkeydown="if(event.key==='Enter') addExtraIngredient()" />
+        <button onclick="addExtraIngredient()" class="btn btn-primary" style="background:#d97706;padding:8px 14px;">Agregar</button>
+      </div>
+      <div id="extraIngList" style="margin-top:10px;"></div>
     </div>
-    <p style="font-size:0.8rem;color:#92400e;margin-top:10px;">Estimado total: <strong>$15–$25</strong></p>
+    <p style="font-size:0.8rem;color:#92400e;margin-top:12px;">Estimado pendiente: <strong>$15–$25</strong></p>
   </div>
 </div>
 
 <script>
 // ===================== DATA =====================
-const PLAN_START = new Date(2026, 5, 29); // June 29, 2026 = Day 1
+const PLAN_START = new Date(2026, 5, 28); // June 28, 2026 = Day 1 (hoy)
 
 const BREAKFASTS = [
   {
@@ -831,6 +834,28 @@ const SNACKS = [
 let checkedIngredients = JSON.parse(localStorage.getItem('recetas_ings') || '{}');
 let selectedDay = null;
 
+const DEFAULT_SHOPPING = [
+  { id: 'papa',      emoji: '🥔', label: 'Papa',                      ing: 'papa' },
+  { id: 'limon',     emoji: '🍋', label: 'Limones / limas',            ing: 'limón' },
+  { id: 'frijoles',  emoji: '🫘', label: 'Frijoles secos (opcional)',   ing: 'frijoles (secos o enlatados)' },
+  { id: 'springmix', emoji: '🥗', label: 'Spring mix (semana 3)',       ing: 'spring mix' },
+  { id: 'pepino',    emoji: '🥒', label: 'Pepino fresco (semana 3)',    ing: 'pepino' },
+  { id: 'tomate',    emoji: '🍅', label: 'Tomate fresco (semana 3)',    ing: 'tomate' },
+  { id: 'aceite',    emoji: '🥑', label: 'Aceite de aguacate (si falta)', ing: 'aceite de aguacate' },
+];
+
+// shopping: { id: true/false }  — true = ya lo tengo/compré
+let shoppingState = JSON.parse(localStorage.getItem('recetas_shopping') || '{}');
+// extra ingredients added by the user
+let extraIngredients = JSON.parse(localStorage.getItem('recetas_extras') || '[]');
+
+function saveShoppingState() {
+  localStorage.setItem('recetas_shopping', JSON.stringify(shoppingState));
+}
+function saveExtras() {
+  localStorage.setItem('recetas_extras', JSON.stringify(extraIngredients));
+}
+
 // ===================== UTILS =====================
 function getDayNumber() {
   const today = new Date();
@@ -1061,6 +1086,77 @@ function updatePossibleRecipes() {
   }).join('');
 }
 
+// ===================== SHOPPING LIST =====================
+function buildShoppingList() {
+  const container = document.getElementById('shoppingList');
+  container.innerHTML = DEFAULT_SHOPPING.map(item => {
+    const checked = !!shoppingState[item.id];
+    return `
+      <div class="ing-check-item" style="padding:8px 4px;${checked ? 'opacity:0.5;' : ''}">
+        <input type="checkbox" id="shop_${item.id}" ${checked ? 'checked' : ''}
+          onchange="toggleShoppingItem('${item.id}', '${item.ing}', this.checked)" />
+        <label for="shop_${item.id}" style="flex:1;${checked ? 'text-decoration:line-through;color:var(--muted);' : ''}">
+          ${item.emoji} ${item.label}
+        </label>
+        ${checked ? '<span style="font-size:0.72rem;color:var(--primary);font-weight:600;">✅ Ya lo tengo</span>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleShoppingItem(id, ing, checked) {
+  shoppingState[id] = checked;
+  saveShoppingState();
+  // sync with ingredient checklist
+  checkedIngredients[ing] = checked;
+  localStorage.setItem('recetas_ings', JSON.stringify(checkedIngredients));
+  buildShoppingList();
+  buildIngredientsList();
+  updatePossibleRecipes();
+}
+
+function addExtraIngredient() {
+  const input = document.getElementById('extraIngInput');
+  const val = input.value.trim();
+  if (!val) return;
+  if (!extraIngredients.includes(val)) {
+    extraIngredients.push(val);
+    saveExtras();
+    checkedIngredients[val] = true;
+    localStorage.setItem('recetas_ings', JSON.stringify(checkedIngredients));
+    buildIngredientsList();
+    updatePossibleRecipes();
+  }
+  input.value = '';
+  buildExtraIngList();
+}
+
+function removeExtra(val) {
+  extraIngredients = extraIngredients.filter(e => e !== val);
+  saveExtras();
+  delete checkedIngredients[val];
+  localStorage.setItem('recetas_ings', JSON.stringify(checkedIngredients));
+  buildExtraIngList();
+  buildIngredientsList();
+  updatePossibleRecipes();
+}
+
+function buildExtraIngList() {
+  const container = document.getElementById('extraIngList');
+  if (!extraIngredients.length) { container.innerHTML = ''; return; }
+  container.innerHTML = `
+    <div class="section-title" style="color:#92400e;margin-bottom:6px;">Agregados por ti:</div>
+    <div class="ingredient-list">
+      ${extraIngredients.map(e => `
+        <span class="ing-badge" style="display:inline-flex;align-items:center;gap:6px;">
+          ✅ ${e}
+          <span onclick="removeExtra('${e.replace(/'/g,"\\'")}')" style="cursor:pointer;color:#9a3412;font-weight:700;font-size:0.9rem;line-height:1;">&times;</span>
+        </span>
+      `).join('')}
+    </div>
+  `;
+}
+
 // ===================== SNACKS =====================
 function buildSnacks() {
   const grid = document.getElementById('snackGrid');
@@ -1087,6 +1183,8 @@ showTodayRecipe();
 buildIngredientsList();
 updatePossibleRecipes();
 buildSnacks();
+buildShoppingList();
+buildExtraIngList();
 </script>
 </body>
 </html>
