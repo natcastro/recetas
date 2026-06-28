@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plan de Comidas · 3 Semanas</title>
+  <style>
+    :root {
+      --bg: #f9f6f1;
+      --card: #ffffff;
+      --primary: #2d6a4f;
+      --primary-light: #52b788;
+      --accent: #f4a261;
+      --accent2: #e76f51;
+      --text: #1b1b1b;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --today-bg: #d8f3dc;
+      --today-border: #2d6a4f;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 20px 24px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    header p { font-size: 0.82rem; opacity: 0.85; }
+    .header-badge {
+      background: var(--accent);
+      color: white;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 2px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab {
+      padding: 12px 20px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab:hover:not(.active) { color: var(--text); background: #f9f9f9; }
+
+    /* PANELS */
+    .panel { display: none; padding: 20px; max-width: 900px; margin: 0 auto; }
+    .panel.active { display: block; }
+
+    /* CALENDAR */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .day-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 12px 10px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .day-card:hover { border-color: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .day-card.today {
+      background: var(--today-bg);
+      border-color: var(--today-border);
+    }
+    .day-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(244,162,97,0.3); }
+    .day-card.libre { background: #fef9c3; border-color: #eab308; }
+    .day-num {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1;
+    }
+    .day-card.today .day-num { color: var(--today-border); }
+    .day-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .day-prep {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 6px;
+      line-height: 1.3;
+    }
+    .today-tag {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      border-radius: 10px;
+      font-size: 0.6rem;
+      padding: 1px 6px;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    /* RECIPE DETAIL */
+    .recipe-header {
+      background: var(--primary);
+      color: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .recipe-header h2 { font-size: 1.25rem; }
+    .recipe-header .days-tag {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      margin-top: 6px;
+    }
+    .recipe-plate-rule {
+      background: #d8f3dc;
+      border-left: 4px solid var(--primary);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .ingredient-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .ing-badge {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      color: #166534;
+      font-weight: 500;
+    }
+    .ing-badge.buy {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #9a3412;
+    }
+    .secret-box {
+      background: linear-gradient(135deg, #fff7ed, #fef3c7);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-top: 12px;
+    }
+    .secret-icon { font-size: 1.3rem; flex-shrink: 0; }
+    .secret-box p { font-size: 0.84rem; color: #92400e; }
+
+    .steps-list { list-style: none; }
+    .steps-list li {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+    .steps-list li:last-child { border-bottom: none; }
+    .step-num {
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* BREAKFAST */
+    .breakfast-badge {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+    }
+    .breakfast-badge strong { color: #1d4ed8; display: block; margin-bottom: 4px; }
+
+    /* INGREDIENTS PANEL */
+    .ing-search {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .ing-search:focus { border-color: var(--primary); }
+
+    .ing-category-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 10px 0 6px;
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+    }
+    .ing-category-title:first-child { border-top: none; margin-top: 0; }
+
+    .ing-check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.1s;
+    }
+    .ing-check-item:hover { background: #f5f5f5; padding-left: 6px; }
+    .ing-check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ing-check-item label {
+      font-size: 0.87rem;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    /* POSSIBLE RECIPES */
+    .possible-section { margin-top: 20px; }
+    .possible-header {
+      background: var(--primary);
+      color: white;
+      border-radius: 10px 10px 0 0;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .possible-list { background: var(--card); border: 1px solid var(--border); border-top: none; border-radius: 0 0 10px 10px; }
+    .possible-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .possible-item:last-child { border-bottom: none; border-radius: 0 0 10px 10px; }
+    .possible-item:hover { background: #f0fdf4; }
+    .match-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .match-full { background: #d1fae5; color: #065f46; }
+    .match-partial { background: #fef3c7; color: #92400e; }
+    .possible-item-info { flex: 1; }
+    .possible-item-name { font-weight: 600; font-size: 0.88rem; }
+    .possible-item-missing { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .arrow-icon { color: var(--muted); font-size: 1rem; }
+
+    /* SNACKS PANEL */
+    .snack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .snack-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .snack-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .snack-card p { font-size: 0.82rem; line-height: 1.4; color: var(--text); }
+
+    /* BUDGET PANEL */
+    .budget-bar-wrap {
+      background: var(--border);
+      border-radius: 20px;
+      height: 14px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .budget-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      border-radius: 20px;
+      transition: width 0.6s;
+    }
+    .budget-numbers {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* RULE OF PLATE VISUAL */
+    .plate-visual {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: conic-gradient(
+        #4ade80 0% 50%,
+        #f97316 50% 75%,
+        #60a5fa 75% 100%
+      );
+      margin: 0 auto 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      border: 4px solid white;
+    }
+    .plate-legend {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 480px) {
+      .calendar-grid { grid-template-columns: repeat(3, 1fr); }
+      header h1 { font-size: 1.1rem; }
+      .panel { padding: 14px; }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+    .empty-state p { font-size: 0.9rem; margin-top: 8px; }
+
+    .btn {
+      display: inline-block;
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #1b4d3e; }
+    .btn-secondary { background: var(--border); color: var(--text); }
+    .btn-secondary:hover { background: #d1d5db; }
+
+    .tip-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #166534;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🥗 Mi Plan de Comidas</h1>
+    <p>3 semanas · 2 adultos · objetivo: bajar de peso</p>
+  </div>
+  <div class="header-badge" id="todayBadge">Día —</div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('calendario')">📅 Calendario</div>
+  <div class="tab" onclick="showTab('receta')">🍳 Receta del día</div>
+  <div class="tab" onclick="showTab('ingredientes')">🧺 Mis ingredientes</div>
+  <div class="tab" onclick="showTab('snacks')">🍎 Snacks</div>
+  <div class="tab" onclick="showTab('presupuesto')">💰 Presupuesto</div>
+</div>
+
+<div id="tab-calendario" class="panel active">
+  <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">Toca un día para ver su receta completa.</p>
+  <div class="calendar-grid" id="calendarGrid"></div>
+  <div class="card" style="background:#fff7ed;border-color:#fed7aa;margin-top:0;">
+    <div class="section-title">Regla del plato</div>
+    <div class="plate-visual"></div>
+    <div class="plate-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div>Verduras (½)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>Proteína (¼)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>Carbohidrato (¼)</div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-receta" class="panel">
+  <div id="recipeContent"></div>
+</div>
+
+<div id="tab-ingredientes" class="panel">
+  <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;">Marca lo que tienes en casa. La app te dice qué preparaciones puedes hacer.</p>
+  <input type="text" class="ing-search" placeholder="Buscar ingrediente..." oninput="filterIngredients(this.value)" />
+  <div id="ingredientsList"></div>
+  <div class="possible-section">
+    <div class="possible-header">✅ Preparaciones que puedes hacer</div>
+    <div class="possible-list" id="possibleRecipes"></div>
+  </div>
+</div>
+
+<div id="tab-snacks" class="panel">
+  <div class="card">
+    <div class="section-title">Snacks opcionales entre comidas</div>
+    <p style="font-size:0.83rem;color:var(--muted);margin-bottom:8px;">Estos ya los tienes o son baratos. Son opcionales — úsalos si tienes hambre entre comidas.</p>
+    <div class="snack-grid" id="snackGrid"></div>
+  </div>
+  <div class="card" style="margin-top:0;">
+    <div class="section-title">Antojos ocasionales (no diarios)</div>
+    <p style="font-size:0.83rem;color:var(--muted);margin-bottom:8px;">Están bien un par de veces por semana, en porción chica.</p>
+    <div class="ingredient-list">
+      <span class="ing-badge buy">🍫 Chocolate (1-2 cuadritos)</span>
+      <span class="ing-badge buy">🍿 Palomitas de caramelo (puñito)</span>
+      <span class="ing-badge buy">🥔 Pringles (porción)</span>
+      <span class="ing-badge buy">🥤 Fresca (vaso)</span>
+      <span class="ing-badge buy">🍪 Galletas (2-3)</span>
+    </div>
+    <div class="tip-box" style="margin-top:10px;">💡 El cereal, granola y choco milk tienen azúcar — mejor para un desayuno ocasional, no como base diaria.</div>
+  </div>
+</div>
+
+<div id="tab-presupuesto" class="panel">
+  <div class="card">
+    <div class="section-title">Presupuesto mensual — julio</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+      <span style="font-size:1.5rem;font-weight:700;color:var(--primary);">$258.44</span>
+      <span style="font-size:0.82rem;color:var(--muted);">de $500</span>
+    </div>
+    <div class="budget-bar-wrap">
+      <div class="budget-bar" style="width:52%"></div>
+    </div>
+    <div class="budget-numbers">
+      <span>Gastado en groceries</span>
+      <span>$241.56 restantes</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Desglose</div>
+    <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:8px 4px;">Inventario previo</td>
+        <td style="text-align:right;font-weight:600;color:var(--primary);">$0</td>
+      </tr>
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:8px 4px;">Compra WinCo (27 jun)</td>
+        <td style="text-align:right;font-weight:600;">$258.44</td>
+      </tr>
+      <tr style="border-bottom:1px solid var(--border);color:var(--accent2);">
+        <td style="padding:8px 4px;">Falta comprar (papa, limón, frescos)</td>
+        <td style="text-align:right;font-weight:600;">$15–$25 est.</td>
+      </tr>
+      <tr style="border-bottom:2px solid var(--primary);font-weight:700;">
+        <td style="padding:8px 4px;">Total 3 semanas</td>
+        <td style="text-align:right;color:var(--primary);">~$274–$284</td>
+      </tr>
+      <tr>
+        <td style="padding:8px 4px;">Presupuesto comer afuera</td>
+        <td style="text-align:right;font-weight:600;color:var(--muted);">$100 intacto</td>
+      </tr>
+    </table>
+  </div>
+  <div class="card" style="background:#fef9c3;border-color:#eab308;">
+    <div class="section-title" style="color:#92400e;">🛒 Lo que aún falta comprar</div>
+    <div class="ingredient-list">
+      <span class="ing-badge buy">🥔 Papa</span>
+      <span class="ing-badge buy">🍋 Limones / limas</span>
+      <span class="ing-badge buy">🫘 Frijoles secos (opcional)</span>
+      <span class="ing-badge buy">🥗 Spring mix (semana 3)</span>
+      <span class="ing-badge buy">🥒 Pepino fresco (semana 3)</span>
+      <span class="ing-badge buy">🍅 Tomate fresco (semana 3)</span>
+      <span class="ing-badge buy">🥑 Aceite de aguacate (si está bajo)</span>
+    </div>
+    <p style="font-size:0.8rem;color:#92400e;margin-top:10px;">Estimado total: <strong>$15–$25</strong></p>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const PLAN_START = new Date(2026, 5, 29); // June 29, 2026 = Day 1
+
+const BREAKFASTS = [
+  {
+    code: 'B1', name: 'Huevos con tostada',
+    desc: '2 huevos revueltos con toque de queso crema, 1 tostada integral, tomate o pepino en rodajas.',
+    ings: ['huevos', 'pan integral', 'queso crema', 'tomate o pepino']
+  },
+  {
+    code: 'B2', name: 'Avena proteica',
+    desc: 'Avena cocida con leche, yogur griego, mango congelado, miel y proteína en polvo mezclada.',
+    ings: ['avena', 'leche', 'yogur griego', 'mango congelado', 'miel', 'proteína en polvo']
+  },
+  {
+    code: 'B3', name: 'Waffles en sandwichera',
+    desc: 'Mezcla para waffles hecha en la sandwichera, cubiertos con yogur griego y mango en trozos.',
+    ings: ['mezcla para waffles', 'yogur griego', 'mango']
+  },
+  {
+    code: 'B4', name: 'Pita de huevo',
+    desc: 'Pan pita relleno de huevo revuelto, queso y jalapeño o salsa picante.',
+    ings: ['pan pita', 'huevos', 'queso', 'jalapeño']
+  },
+  {
+    code: 'B5', name: 'Batido de mango',
+    desc: 'Mango congelado, proteína en polvo, leche, yogur griego y hielo en licuadora.',
+    ings: ['mango congelado', 'proteína en polvo', 'leche', 'yogur griego', 'hielo']
+  },
+  {
+    code: 'B6', name: 'Bowl de yogur',
+    desc: 'Yogur griego con avena cruda remojada unos minutos, mango, pistachos contados y miel.',
+    ings: ['yogur griego', 'avena', 'mango', 'pistachos', 'miel']
+  }
+];
+
+const BREAKFAST_ORDER = [0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2]; // index into BREAKFASTS for days 1-21
+
+const PREPS = {
+  P1: {
+    name: 'Pollo salteado',
+    days: '1–2',
+    emoji: '🍗',
+    color: '#2d6a4f',
+    have: ['pollo (1 lb)', 'arroz cocido', 'brócoli', 'zanahoria', 'spring mix', 'ajo', 'cebollín', 'salsa de soya', 'limón', 'aceite de aguacate'],
+    buy: [],
+    steps: [
+      'Cortar el pollo en cubos.',
+      'Sellar con un poco de aceite de aguacate, ajo y sal a fuego medio-alto.',
+      'Agregar brócoli y zanahoria en trozos pequeños, saltear 4–5 min.',
+      'Al final agregar 1–2 cdas de soya, jugo de limón y un toque de miel. Dejar reducir 1 minuto.',
+      'Armar el plato: ½ spring mix + brócoli/zanahoria, ¼ pollo, ¼ arroz (½ taza medida).'
+    ],
+    secret: 'La reducción de soya + limón + miel hace un glaseado rápido sin más ingredientes. Agrega pimentón verde y rojo al sartén junto con el brócoli para más color y volumen.',
+    plate: 'Spring mix + brócoli + zanahoria · Pollo · Arroz (½ taza)'
+  },
+  P2: {
+    name: 'Tacos de carne molida',
+    days: '3–4',
+    emoji: '🌮',
+    color: '#e76f51',
+    have: ['carne molida (1 paquete)', 'frijoles enlatados', 'tomate', 'cebolla morada', 'cilantro', 'limón', 'tortillas o pita'],
+    buy: [],
+    steps: [
+      'Dorar la carne molida con ajo y sal.',
+      'Pico de gallo: tomate + cebolla morada + cilantro + limón + sal.',
+      'Calentar los frijoles y machacarlos un poco con su propio jugo hasta que espesen.',
+      'Día 3: servir en tortilla. Día 4: "taco bowl" sobre lechuga o spring mix.'
+    ],
+    secret: 'Machacar los frijoles en vez de agregarles grasa — quedan cremosos solos, sin calorías extra.',
+    plate: 'Lechuga / pico de gallo · Carne molida · Tortilla o frijoles'
+  },
+  P3: {
+    name: 'Espagueti con carne molida',
+    days: '5–6',
+    emoji: '🍝',
+    color: '#c1440e',
+    have: ['carne molida (2do paquete)', 'espagueti', 'tomates enlatados', 'ajo', 'pepino', 'tomate cherry'],
+    buy: [],
+    steps: [
+      'Dorar la carne molida con ajo y sal.',
+      'Agregar tomates enlatados triturados y sal. Cocinar a fuego medio 10 min.',
+      'Pizca de azúcar o miel a la salsa — baja el ácido.',
+      'Ensalada simple de pepino y tomate cherry con limón al lado.',
+      'Servir: ½ plato ensalada, ¼ carne con salsa, ¼ pasta (1 taza cocida).'
+    ],
+    secret: 'Una pizca de azúcar o miel en la salsa de tomate baja el ácido y sabe "de restaurante".',
+    plate: 'Ensalada pepino + tomate · Carne en salsa · Pasta (1 taza cocida)'
+  },
+  P4: {
+    name: 'Chicharrón al air fryer',
+    days: '7–8',
+    emoji: '🥩',
+    color: '#b45309',
+    have: ['cerdo', 'arroz', 'frijoles', 'jalapeños', 'spring mix', 'cebollín'],
+    buy: [],
+    steps: [
+      'Cortar el cerdo en trozos.',
+      'Sazonar con sal, ajo y limón.',
+      'Air fryer a 400°F, voltear a la mitad, hasta dorar (15–20 min).',
+      'Un chorrito de limón justo al sacarlo del air fryer.',
+      'Porción moderada: ~100–120g de cerdo. Plato bien cargado de pico de gallo y verduras.'
+    ],
+    secret: 'El limón justo al sacarlo del air fryer realza el sabor sin grasa extra. Esta es la proteína más calórica — porción moderada y mucho pico de gallo.',
+    plate: 'Pico de gallo + spring mix · Chicharrón (100–120g) · Arroz + frijoles'
+  },
+  P5: {
+    name: 'Dumplings + arroz frito',
+    days: '9–10',
+    emoji: '🥟',
+    color: '#7c3aed',
+    have: ['dumplings', 'huevos', 'arroz cocido (frío)', 'pimentones', 'cebollín', 'salsa de soya', 'ajo'],
+    buy: [],
+    steps: [
+      'Día 9: Dumplings al air fryer 400°F, 8–10 min. Pepino encurtido rápido (pepino + sal + limón, reposar 10 min).',
+      'Salsa dipping: soya + ajo + toque de miel.',
+      'Día 10: Arroz frito con huevo, pimentones y cebollín en sartén caliente. Salsa de soya al gusto.'
+    ],
+    secret: 'Air fryer los deja mucho más crocantes que hervidos. Usar el arroz FRÍO del día anterior para que no quede pegajoso.',
+    plate: 'Pepino encurtido · Dumplings o arroz frito · —'
+  },
+  P6: {
+    name: 'Wraps de atún',
+    days: '11–12',
+    emoji: '🐟',
+    color: '#0369a1',
+    have: ['atún en lata', 'pan pita', 'mayo', 'mostaza', 'pepino', 'limón', 'cebollín'],
+    buy: [],
+    steps: [
+      'Escurrir el atún.',
+      'Mezclar con 1 cda de mayo, 1 cdta de mostaza, jugo de limón y cebollín picado.',
+      'Rellenar la pita con pepino y spring mix.',
+      'Día 12: servir en bowl sobre lechuga en vez de pita.'
+    ],
+    secret: 'Más limón y menos mayo — queda ligero pero sabroso. El limón "levanta" el sabor del atún sin grasas extra.',
+    plate: 'Spring mix + pepino · Mezcla de atún · Pan pita'
+  },
+  P7: {
+    name: 'Frijoles con huevo rancheros',
+    days: '13–14',
+    emoji: '🍳',
+    color: '#15803d',
+    have: ['frijoles (secos o enlatados)', 'huevos', 'tomates enlatados', 'queso', 'tortillas'],
+    buy: [],
+    steps: [
+      'Si usan frijoles secos: remojar la noche anterior, cocinar en olla arrocera con ajo y sal.',
+      'Salsa rápida: tomates enlatados + ajo + jalapeño, cocinar 5 min.',
+      'Machacar parte de los frijoles para que la base quede cremosa.',
+      'Freír el huevo y ponerlo encima, un poco de queso rallado.',
+      'Servir sobre tortilla caliente.'
+    ],
+    secret: 'Machacar parte de los frijoles da textura cremosa sin necesitar crema ni mantequilla.',
+    plate: 'Frijoles (base) · Huevo frito + queso · Tortilla'
+  },
+  P8: {
+    name: 'Sándwiches a la plancha',
+    days: '15–16',
+    emoji: '🥪',
+    color: '#d97706',
+    have: ['jamón', 'queso', 'pan integral'],
+    buy: ['spring mix nuevo', 'pepino fresco', 'tomate fresco'],
+    steps: [
+      'Untar mostaza en el pan (no mantequilla).',
+      'Armar el sándwich con jamón y queso.',
+      'Tostar en la sandwichera hasta dorar.',
+      'Preparar ensalada grande: spring mix + pepino + tomate + limón, esa es la mitad del plato.'
+    ],
+    secret: 'Mostaza en lugar de mantequilla — mismo sabor tostado, muchas menos calorías.',
+    plate: 'Ensalada grande (½ plato) · Sándwich (½ plato)'
+  },
+  P9: {
+    name: 'Pollo en salsa con papa',
+    days: '17–18',
+    emoji: '🍖',
+    color: '#0f766e',
+    have: ['pollo (WinCo)', 'champiñones', 'ajo', 'queso crema', 'tomates enlatados'],
+    buy: ['papa'],
+    steps: [
+      'Sazonar el pollo con sal, ajo y limón.',
+      'Sellar el pollo en sartén caliente con un poco de aceite.',
+      'Agregar champiñones rebanados, ajo, tomates enlatados y un toque pequeño de queso crema.',
+      'Cocinar a fuego medio hasta que el pollo esté bien cocido (165°F interno).',
+      'Papas en gajos: air fryer u horno con sal y ajo en polvo hasta dorar.',
+    ],
+    secret: 'El toque de queso crema en la salsa da sabor casero sin necesitar mucha cantidad. Los champiñones dan volumen casi sin calorías.',
+    plate: 'Verduras + champiñones de la salsa · Pollo en salsa · Papa al horno'
+  },
+  P10: {
+    name: 'Carnitas con arroz integral',
+    days: '19–20',
+    emoji: '🥘',
+    color: '#be123c',
+    have: ['carnitas de cerdo (congeladas WinCo)', 'arroz integral jasmine', 'frijoles', 'cebolla', 'limón'],
+    buy: [],
+    steps: [
+      'Calentar las carnitas en air fryer 8–10 min a 400°F para que los bordes queden crocantes.',
+      'Cocinar arroz integral.',
+      'Calentar frijoles.',
+      'Picar cebolla morada finamente.',
+      'Armar: ½ plato pico de gallo o ensalada, ¼ carnitas, ¼ arroz integral + frijoles + cebolla + limón.'
+    ],
+    secret: 'El air fryer devuelve la textura crocante a la carne congelada — sabe como recién hecha.',
+    plate: 'Pico de gallo / ensalada · Carnitas · Arroz integral + frijoles'
+  }
+};
+
+const DAY_PLAN = [
+  { prep: 'P1' }, { prep: 'P1' },
+  { prep: 'P2' }, { prep: 'P2' },
+  { prep: 'P3' }, { prep: 'P3' },
+  { prep: 'P4' }, { prep: 'P4' },
+  { prep: 'P5' }, { prep: 'P5' },
+  { prep: 'P6' }, { prep: 'P6' },
+  { prep: 'P7' }, { prep: 'P7' },
+  { prep: 'P8' }, { prep: 'P8' },
+  { prep: 'P9' }, { prep: 'P9' },
+  { prep: 'P10' }, { prep: 'P10' },
+  { prep: null }  // Day 21 libre
+];
+
+const INGREDIENT_CATEGORIES = {
+  'Proteínas': [
+    'pollo (1 lb)', 'carne molida (1 paquete)', 'carne molida (2do paquete)',
+    'cerdo', 'carnitas de cerdo (congeladas WinCo)', 'atún en lata',
+    'jamón', 'dumplings', 'huevos', 'proteína en polvo'
+  ],
+  'Lácteos y quesos': [
+    'yogur griego', 'leche', 'queso crema', 'queso', 'queso rallado'
+  ],
+  'Verduras y frescos': [
+    'brócoli', 'zanahoria', 'spring mix', 'tomate', 'tomate cherry',
+    'pepino', 'cebollín', 'cebolla morada', 'jalapeños', 'pimentones',
+    'champiñones', 'cilantro', 'ajo', 'aguacate', 'tomate roma', 'papa', 'limón'
+  ],
+  'Granos y carbohidratos': [
+    'arroz cocido', 'arroz integral jasmine', 'espagueti', 'pan integral',
+    'pan pita', 'tortillas', 'avena', 'mezcla para waffles', 'frijoles enlatados',
+    'frijoles (secos o enlatados)'
+  ],
+  'Despensa y salsas': [
+    'salsa de soya', 'aceite de aguacate', 'mayo', 'mostaza', 'miel',
+    'tomates enlatados', 'ajo en polvo', 'sal'
+  ],
+  'Frutas y extras': [
+    'mango congelado', 'mango', 'banano', 'fresas', 'pistachos', 'hielo'
+  ]
+};
+
+const SNACKS = [
+  { icon: '🍎', text: 'Fruta fresca (banano, fresas, cerezas)' },
+  { icon: '🥛', text: 'Yogur griego solo' },
+  { icon: '🥕', text: 'Zanahoria o pepino en palitos + 1 cda de ranch' },
+  { icon: '🫙', text: 'Puñado contado de pistachos (no de la bolsa abierta)' },
+  { icon: '🍫', text: 'Media barra de proteína si hay antojo dulce' },
+  { icon: '💧', text: 'Agua con gas + limón (llena sin calorías)' },
+  { icon: '🧀', text: 'Chicharrones de cerdo en bolsa (snack alto en proteína)' },
+  { icon: '🥜', text: 'Chickpeas tostados (fibra, porción libre razonable)' },
+  { icon: '🥩', text: 'Jerky (alto en proteína, porción moderada)' },
+];
+
+// ===================== STATE =====================
+let checkedIngredients = JSON.parse(localStorage.getItem('recetas_ings') || '{}');
+let selectedDay = null;
+
+// ===================== UTILS =====================
+function getDayNumber() {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const start = new Date(PLAN_START);
+  start.setHours(0,0,0,0);
+  const diff = Math.floor((today - start) / 86400000) + 1;
+  return diff;
+}
+
+function getDateForDay(dayNum) {
+  const d = new Date(PLAN_START);
+  d.setDate(d.getDate() + dayNum - 1);
+  return d;
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString('es-MX', { month: 'short', day: 'numeric' });
+}
+
+function getDayLabel(d) {
+  return d.toLocaleDateString('es-MX', { weekday: 'short' });
+}
+
+// ===================== CALENDAR =====================
+function buildCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  const todayNum = getDayNumber();
+
+  grid.innerHTML = '';
+  DAY_PLAN.forEach((d, i) => {
+    const dayNum = i + 1;
+    const date = getDateForDay(dayNum);
+    const isToday = dayNum === todayNum;
+    const isSelected = dayNum === selectedDay;
+    const prep = d.prep ? PREPS[d.prep] : null;
+    const isLibre = !d.prep;
+
+    const card = document.createElement('div');
+    card.className = 'day-card' + (isToday ? ' today' : '') + (isSelected ? ' selected' : '') + (isLibre ? ' libre' : '');
+    card.innerHTML = `
+      <div class="day-num">${dayNum}</div>
+      <div class="day-label">${getDayLabel(date)} ${formatDate(date)}</div>
+      <div class="day-prep">${isLibre ? '🎉 Libre' : prep.emoji + ' ' + prep.name}</div>
+      ${isToday ? '<div class="today-tag">HOY</div>' : ''}
+    `;
+    card.onclick = () => {
+      selectedDay = dayNum;
+      buildCalendar();
+      showRecipeForDay(dayNum);
+      showTab('receta');
+    };
+    grid.appendChild(card);
+  });
+
+  const todayNum2 = getDayNumber();
+  if (todayNum2 >= 1 && todayNum2 <= 21) {
+    document.getElementById('todayBadge').textContent = `Día ${todayNum2} de 21`;
+  } else if (todayNum2 < 1) {
+    document.getElementById('todayBadge').textContent = 'Empieza en ' + formatDate(PLAN_START);
+  } else {
+    document.getElementById('todayBadge').textContent = 'Plan completado 🎉';
+  }
+}
+
+// ===================== RECIPE =====================
+function showRecipeForDay(dayNum) {
+  const content = document.getElementById('recipeContent');
+  const d = DAY_PLAN[dayNum - 1];
+  const b = BREAKFASTS[BREAKFAST_ORDER[dayNum - 1]];
+  const date = getDateForDay(dayNum);
+
+  if (!d.prep) {
+    content.innerHTML = `
+      <div class="recipe-header" style="background:#eab308;">
+        <h2>🎉 Día 21 — ¡Día libre!</h2>
+        <div class="days-tag">${formatDate(date)}</div>
+      </div>
+      <div class="card">
+        <p style="font-size:0.9rem;">Opciones para hoy:</p>
+        <ul style="margin-top:10px;font-size:0.87rem;line-height:2;padding-left:20px;">
+          <li>Bowl con sobras mezcladas del fridge</li>
+          <li>Salida a comer usando el presupuesto de $100</li>
+          <li>Batido de proteína con fruta si la semana estuvo pesada</li>
+        </ul>
+      </div>
+    `;
+    return;
+  }
+
+  const prep = PREPS[d.prep];
+  const isToday = dayNum === getDayNumber();
+  const todayLabel = isToday ? '— HOY' : '';
+
+  content.innerHTML = `
+    <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;">
+      Día ${dayNum} · ${formatDate(date)} ${todayLabel}
+    </div>
+    <div class="recipe-header" style="background:${prep.color};">
+      <h2>${prep.emoji} ${prep.name}</h2>
+      <div class="days-tag">Días ${prep.days} del plan</div>
+    </div>
+
+    <div class="breakfast-badge">
+      <strong>🌅 Desayuno hoy: ${b.code} — ${b.name}</strong>
+      ${b.desc}
+    </div>
+
+    <div class="recipe-plate-rule">
+      🍽️ <strong>Regla del plato:</strong> ${prep.plate}
+    </div>
+
+    <div class="card">
+      <div class="section-title">Ingredientes disponibles</div>
+      <div class="ingredient-list">
+        ${prep.have.map(i => `<span class="ing-badge">${i}</span>`).join('')}
+      </div>
+      ${prep.buy.length > 0 ? `
+        <div class="section-title" style="margin-top:12px;">Falta comprar</div>
+        <div class="ingredient-list">
+          ${prep.buy.map(i => `<span class="ing-badge buy">🛒 ${i}</span>`).join('')}
+        </div>
+      ` : '<div class="tip-box" style="margin-top:10px;">✅ No necesitas comprar nada extra para esta preparación.</div>'}
+    </div>
+
+    <div class="card">
+      <div class="section-title">Preparación paso a paso</div>
+      <ul class="steps-list">
+        ${prep.steps.map((s, i) => `
+          <li>
+            <div class="step-num">${i+1}</div>
+            <span>${s}</span>
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+
+    <div class="secret-box">
+      <div class="secret-icon">💡</div>
+      <p><strong>Secreto:</strong> ${prep.secret}</p>
+    </div>
+  `;
+}
+
+function showTodayRecipe() {
+  const todayNum = getDayNumber();
+  const dayToShow = (todayNum >= 1 && todayNum <= 21) ? todayNum : 1;
+  selectedDay = dayToShow;
+  showRecipeForDay(dayToShow);
+}
+
+// ===================== INGREDIENTS =====================
+function buildIngredientsList(filter = '') {
+  const list = document.getElementById('ingredientsList');
+  list.innerHTML = '';
+
+  Object.entries(INGREDIENT_CATEGORIES).forEach(([cat, ings]) => {
+    const filtered = ings.filter(i => i.toLowerCase().includes(filter.toLowerCase()));
+    if (!filtered.length) return;
+
+    const title = document.createElement('div');
+    title.className = 'ing-category-title';
+    title.textContent = cat;
+    list.appendChild(title);
+
+    filtered.forEach(ing => {
+      const item = document.createElement('div');
+      item.className = 'ing-check-item';
+      const id = 'ing_' + ing.replace(/\s+/g, '_');
+      item.innerHTML = `
+        <input type="checkbox" id="${id}" ${checkedIngredients[ing] ? 'checked' : ''} />
+        <label for="${id}">${ing}</label>
+      `;
+      item.querySelector('input').addEventListener('change', (e) => {
+        checkedIngredients[ing] = e.target.checked;
+        localStorage.setItem('recetas_ings', JSON.stringify(checkedIngredients));
+        updatePossibleRecipes();
+      });
+      list.appendChild(item);
+    });
+  });
+}
+
+function filterIngredients(val) {
+  buildIngredientsList(val);
+}
+
+function updatePossibleRecipes() {
+  const container = document.getElementById('possibleRecipes');
+  const have = new Set(Object.keys(checkedIngredients).filter(k => checkedIngredients[k]));
+
+  const results = Object.entries(PREPS).map(([key, prep]) => {
+    const needed = prep.have;
+    const missing = prep.buy; // always needed from store
+    const haveCount = needed.filter(i => have.has(i)).length;
+    const total = needed.length;
+    return { key, prep, haveCount, total, missing };
+  }).sort((a, b) => b.haveCount / b.total - a.haveCount / a.total);
+
+  if (have.size === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div style="font-size:2rem;">🧺</div>
+        <p>Marca los ingredientes que tienes arriba para ver qué puedes preparar.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = results.map(({ key, prep, haveCount, total, missing }) => {
+    const pct = Math.round((haveCount / total) * 100);
+    const isFull = pct === 100 && missing.length === 0;
+    const missingFromHave = prep.have.filter(i => !have.has(i));
+    const allMissing = [...missingFromHave, ...missing];
+    return `
+      <div class="possible-item" onclick="selectedDay=${parseInt(prep.days.split('–')[0])+0}; showRecipeForDay(${parseInt(prep.days.split('–')[0])}); showTab('receta');">
+        <div class="match-circle ${isFull ? 'match-full' : 'match-partial'}">${pct}%</div>
+        <div class="possible-item-info">
+          <div class="possible-item-name">${prep.emoji} ${prep.name} <span style="color:var(--muted);font-weight:400;font-size:0.78rem;">Días ${prep.days}</span></div>
+          ${allMissing.length > 0
+            ? `<div class="possible-item-missing">Falta: ${allMissing.slice(0,3).join(', ')}${allMissing.length > 3 ? ` +${allMissing.length-3} más` : ''}</div>`
+            : `<div class="possible-item-missing" style="color:var(--primary);">✅ Tienes todo</div>`
+          }
+        </div>
+        <div class="arrow-icon">›</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===================== SNACKS =====================
+function buildSnacks() {
+  const grid = document.getElementById('snackGrid');
+  grid.innerHTML = SNACKS.map(s => `
+    <div class="snack-card">
+      <div class="snack-icon">${s.icon}</div>
+      <p>${s.text}</p>
+    </div>
+  `).join('');
+}
+
+// ===================== TABS =====================
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const tabIndex = ['calendario','receta','ingredientes','snacks','presupuesto'].indexOf(name);
+  document.querySelectorAll('.tab')[tabIndex].classList.add('active');
+}
+
+// ===================== INIT =====================
+buildCalendar();
+showTodayRecipe();
+buildIngredientsList();
+updatePossibleRecipes();
+buildSnacks();
+</script>
+</body>
+</html>
